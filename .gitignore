@@ -1,0 +1,81 @@
+*.py[cod]
+
+# C extensions
+*.so
+
+# Packages
+*.egg
+*.egg-info
+dist
+build
+eggs
+parts
+bin
+var
+sdist
+develop-eggs
+.installed.cfg
+lib
+lib64
+__pycache__
+
+# Installer logs
+pip-log.txt
+
+# Unit test / coverage reports
+.coverage
+.tox
+nosetests.xml
+
+# Translations
+*.mo
+
+# Mr Developer
+.mr.developer.cfg
+.project
+.pydevproject
+test.json
+*.pickle
+venv
+.idea
+*.vscode/
+.DS_Store
+
+#notebooks
+*/**/.ipynb_checkpoints/*
+
+# logs
+*/**/checkpoints/*
+*/**/mlruns/*
+*/**/tensorboard_logs/*
+*/**/wandb/*
+checkpoints/*
+wandb/*
+mlruns/*
+
+**/*.bin
+**/events.*
+**/*.safetensors 
+**/*.pt
+**/*.pth
+**/*.jsonl
+
+# model / export
+**/*.ckpt
+**/*.onnx
+**/*.tflite
+**/*.h5
+**/*.hdf5
+
+# serialized
+**/*.pkl
+**/*.joblib
+
+# big arrays / datasets (optional)
+**/*.npy
+**/*.npz
+
+# archives (optional)
+**/*.tar
+**/*.tar.gz
+**/*.zip

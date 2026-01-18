@@ -1,0 +1,80 @@
+2026-01-19 00:16:32.385794: I tensorflow/core/util/port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+2026-01-19 00:16:32.395493: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:467] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1768752992.407112    3065 cuda_dnn.cc:8579] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1768752992.410935    3065 cuda_blas.cc:1407] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+W0000 00:00:1768752992.421318    3065 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1768752992.421357    3065 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1768752992.421364    3065 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+W0000 00:00:1768752992.421365    3065 computation_placer.cc:177] computation placer already registered. Please check linkage and avoid linking the same target more than once.
+2026-01-19 00:16:32.424402: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 AVX512F AVX512_VNNI AVX512_BF16 AVX_VNNI FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/huggingface_hub/file_download.py:945: FutureWarning: `resume_download` is deprecated and will be removed in version 1.0.0. Downloads always resume when possible. If you want to force a new download, use `force_download=True`.
+  warnings.warn(
+
+
+
+Token indices sequence length is longer than the specified maximum sequence length for this model (102116 > 1024). Running this sequence through the model will result in indexing errors
+>>> Loaded PE_method from config: 2
+Loaded evaluate_prompts from: test_train_prompter.py
+Testing single iteration: Mario-GPT2-700-context-length/Mario-GPT2-700-context-length_3000/iteration_3000
+Using random lm
+Initializing random EnhancedGPT2HybridPE weights...
+Using shyamsn97/Mario-GPT2-700-context-length tokenizer
+------ Loading pretrained tokenizer from shyamsn97/Mario-GPT2-700-context-length
+>>> USE_HYBRID_PE = 2: EnhancedHybridPE (RoPE + seq + col)
+>>> After load, model class = <class 'mg_encoder_PE.lm.gpt2_hybrid_pe_model.EnhancedGPT2HybridPE'>
+No level string specified, using default string FULL_LEVEL_STR_WITH_PATHS...
+
+==================================================
+Loading model from: Mario-GPT2-700-context-length/Mario-GPT2-700-context-length_3000/iteration_3000
+==================================================
+Using Mario-GPT2-700-context-length/Mario-GPT2-700-context-length_3000/iteration_3000 lm
+------ Loading pretrained model from Mario-GPT2-700-context-length/Mario-GPT2-700-context-length_3000/iteration_3000 into EnhancedGPT2HybridPE
+Using shyamsn97/Mario-GPT2-700-context-length tokenizer
+------ Loading pretrained tokenizer from shyamsn97/Mario-GPT2-700-context-length
+>>> USE_HYBRID_PE = 2: EnhancedHybridPE (RoPE + seq + col)
+>>> After load, model class = <class 'mg_encoder_PE.lm.gpt2_hybrid_pe_model.EnhancedGPT2HybridPE'>
+Using device: cuda
+
+===== Testing prompt: wmany_pipe99 =====
+Prompt string: many  pipes
+  0%|          | 0/1400 [00:00<?, ?it/s]  0%|          | 1/1400 [00:00<05:41,  4.10it/s]  0%|          | 1/1400 [00:00<05:43,  4.07it/s]
+Traceback (most recent call last):
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/test.py", line 140, in <module>
+    generated_level = mario_lm.sample(
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/lm/gpt.py", line 170, in sample
+    return sampler(
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/sampler.py", line 753, in __call__
+    return self.sample(*args, **kwargs)
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/sampler.py", line 345, in sample
+    next_tokens, pk_values = self.step(
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/sampler.py", line 199, in step
+    out = self.mario_lm.lm(
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/lm/gpt2_hybrid_pe_model.py", line 316, in forward
+    outputs = self.transformer(
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/transformers/models/gpt2/modeling_gpt2.py", line 888, in forward
+    outputs = block(
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/transformers/models/gpt2/modeling_gpt2.py", line 390, in forward
+    attn_outputs = self.attn(
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1773, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/torch/nn/modules/module.py", line 1784, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/home/isslab/Downloads/mg_encoder_PE/mg_encoder_PE/lm/gpt2_hybrid_pe_model.py", line 91, in forward
+    attn_output, attn_weights = self._attn(
+  File "/home/isslab/anaconda3/envs/py39/lib/python3.9/site-packages/transformers/models/gpt2/modeling_gpt2.py", line 218, in _attn
+    attn_output = torch.matmul(attn_weights, value)
+RuntimeError: Expected size for first two dimensions of batch2 tensor to be: [12, 2] but got: [12, 1].

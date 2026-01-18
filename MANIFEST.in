@@ -1,0 +1,4 @@
+recursive-include mg_encoder_coin/data/tiles *
+recursive-include mg_encoder_coin/simulator/img *
+include mg_encoder_coin/simulator/PlayLevel.jar
+include mg_encoder_coin/simulator/PlayAstar.jar
