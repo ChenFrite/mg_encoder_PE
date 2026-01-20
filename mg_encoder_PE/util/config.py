@@ -11,7 +11,7 @@ config = {
     # 4: 2D fixed sinusoidal encoding
     # 5: HybridPE + CountingHead
     # ==========================================
-    "PE_method": 2, 
+    "PE_method": 0, #2, 
 
     # 針對 PE Mode 2 (EnhancedHybridPE) 的特定設定
     "pe_params": {

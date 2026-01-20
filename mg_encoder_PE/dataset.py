@@ -11,7 +11,7 @@ from transformers import AutoTokenizer, PreTrainedTokenizer, PreTrainedTokenizer
 from mg_encoder_PE.level import FULL_LEVEL_STR_WITH_PATHS
 
 DEFAULT_MODEL = "distilgpt2"
-
+LEFTCOL_PIPE_CUT = False  # set to True to enable pipe cut fix
 
 def split_given_size(a, size):
     return np.split(a, np.arange(size, len(a), size))
@@ -151,6 +151,7 @@ class MarioDataset(Dataset):
 
         #
         self.debug_count = 0
+        print(f">>>LEFTCOL_PIPE_CUT = LPC = {LEFTCOL_PIPE_CUT}")
 
     def convert_level_to_tensor(self, level: List[str]):
         str_arr = flip_and_transpose(np.array(characterize(level)))
@@ -183,101 +184,30 @@ class MarioDataset(Dataset):
     def __getitem_one__(self, idx):
         assert isinstance(idx, int), "__getitem_one__ only accepts single integer index"
 
-        indices = self.indices[idx]  # [T]
+        # 1) 獲取當前窗口索引
+        indices = self.indices[idx]  
         x = self.input_ids[indices].clone()
         m = self.attention_masks[indices]
 
-        H = int(self.height)
-        T = int(indices.numel())
-        if T < H:
-            return x, m
-        W = T // H  # for 700, W=50
+        H = int(self.height)      # 14
+        T = int(indices.numel())  # 700
+        if T < H: return x, m
 
-        # Grab window chars as a python list (length T)
-        # NOTE: indices are absolute into self.str_arr
-        idx_list = indices.tolist()
-        chars = [self.str_arr[j] for j in idx_list]
+        #RIGHT_COLUMN +'[' 不過濾 (為連接next slice)
+        # 只過濾 LEFTCOL_PIPE_CUT
+        if LEFTCOL_PIPE_CUT:
+            # 2) 檢查第 0 列 (左邊界)
+            # 我們直接從原始字串矩陣中檢查，看是否有殘缺的右半邊
+            idx_list = indices.tolist()
+            first_col_chars = [self.str_arr[j] for j in idx_list[0:H]]
 
-        first_col = chars[0:H]
-        last_col  = chars[(W-1)*H : W*H]
+            # 如果第一列包含 ']' 或 '>'，代表這是一個被切斷的水管
+            if ("]" in first_col_chars) or (">" in first_col_chars):
+                # 強制將模型「視野內」的第一列洗成背景 '-'
+                # 這樣模型學到的是：水管永遠是從 '[' 開始，絕對不會從 ']' 開始
+                x[0:H] = self._id_dash
 
-        fix = False
-        fix_first = False
-        fix_last = False
-
-        # If first column contains ']' or '>', pipe was cut from the left
-        if ("]" in first_col) or (">" in first_col):
-            fix = True
-            fix_first = True
-            old_chars1 = deepcopy(chars)
-            for t in range(H):
-                if chars[t] == "]":
-                    x[t] = self._id_dash
-                    chars[t] = "-"
-                elif chars[t] == ">":
-                    x[t] = self._id_dash
-                    chars[t] = "-"
-
-        # If last column contains '[' or '<', pipe was cut to the right
-        if ("[" in last_col) or ("<" in last_col):
-            fix = True
-            fix_last = True
-            old_chars2 = deepcopy(chars)
-            base = (W-1) * H
-            for t in range(base, base + H):
-                if chars[t] == "[":
-                    x[t] = self._id_dash
-                    chars[t] = "-"
-                elif chars[t] == "<":
-                    x[t] = self._id_dash
-                    chars[t] = "-"
-
-        if fix_first:
-            self.debug_count += 1
-            if self.debug_count < 5:
-                print(f"[MarioDataset] Applied pipe-fix to first column {self.debug_count} times.")
-                print(f"\n chars:\n{chars}")
-                print(f"\n old_chars:\n{old_chars1}\n")
-        if fix_last:
-            self.debug_count += 1
-            if self.debug_count < 5:
-                print(f"[MarioDataset] Applied pipe-fix to last column {self.debug_count} times.")
-                print(f"\n chars:\n{chars}")
-                print(f"\n old_chars:\n{old_chars2}\n")
         return x, m
-
-    def __getitem0__(self, idx):
-        if isinstance(idx, int):
-            indices = self.indices[idx]
-            
-            #detect pipe in first column
-            flag_first_col_pipe = False
-            flag_last_col_pipe = False
-            if ']' in self.str_arr[indices[self.height]] or '>' in self.str_arr[indices[self.height]]:
-                str_arr2 = deepcopy(self.str_arr[indices])
-                str_arr2 = str_arr2.replace(">", "-")
-                str_arr2 = str_arr2.replace("]", "-")
-                flag_first_col_pipe = True
-            if '[' in self.str_arr[indices[:-self.height]] or '<' in self.str_arr[:-indices[self.height]]:
-                if flag_first_col_pipe:
-                    str_arr3 = str_arr2
-                else:
-                    str_arr3 = deepcopy(self.str_arr[indices])
-                str_arr3 = str_arr3.replace("<", "-")
-                str_arr3 = str_arr3.replace("[", "-")
-                flag_last_col_pipe = True
-
-            if not flag_first_col_pipe and not flag_last_col_pipe:
-                return self.input_ids[indices], self.attention_masks[indices]
-
-            # re-encode with fixed pipes
-            x3 = self.tokenizer(str_arr3, return_tensors="pt")
-            self.input_ids = x3["input_ids"].squeeze()
-            self.attention_masks = x3["attention_mask"].squeeze()
-            return self.input_ids[indices], self.attention_masks[indices]
-        else:
-            indices = torch.stack([self.indices[i] for i in idx])
-            return self.input_ids[indices], self.attention_masks[indices]
     
     def generate_indices(self):
         out = []

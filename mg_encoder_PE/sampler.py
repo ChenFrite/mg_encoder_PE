@@ -215,7 +215,70 @@ class GPTSampler:
     #
     #批次對齊 (Batch Alignment)：使用了 torch.stack，確保如果 Batch Size > 1，對應的 Mask 也會形成 [Batch, 5] 的張量。
     #Cross-Attention 屏蔽效果：當 encoder_attention_mask 被傳入 self.step 後，GPT2 內部的 Cross-Attention 會自動忽略那些 mask=0 的特徵 Token，實現真正的「缺失特徵忽略」。
+    
     def sample(
+        self,
+        seed: Union[Optional[torch.Tensor], Optional[SampleOutput]] = None,
+        prompts: Optional[List[str]] = None,
+        num_steps: int = 1,
+        encoder_hidden_states: torch.Tensor = None,
+        encoder_attention_mask: torch.Tensor = None,
+        return_tensor: bool = False,
+        sample_mode: int = 0,
+        collapse_mode: int = 0,
+        masked_loss_mode: int = 0,
+    ):
+        self.mario_lm.eval()
+        WINDOW_SIZE = 700
+        ROW_SIZE = 14
+
+        # 1) 初始化視窗 Tensor
+        if seed is None:
+            batch_size = len(prompts) if prompts is not None else 1
+            out_tensor = self.mario_lm.generate_seed(1, batch_size=batch_size).to(self.device)
+        else:
+            # 處理 seed 轉為 Tensor 邏輯... (略)
+            out_tensor = seed.to(self.device).view(1, -1)
+
+        # 2) 關鍵：準備「最終累積器」存放所有生成內容
+        final_tokens = out_tensor.clone() 
+
+        with torch.no_grad():
+            bar = np.arange(num_steps) if not self.use_tqdm else tqdm(np.arange(num_steps))
+            for _ in bar:
+                # --- 滾動窗口核心邏輯 ---
+                if out_tensor.shape[-1] >= WINDOW_SIZE:
+                    # 模型視野滑動，裁掉最舊的一列 (14字)
+                    out_tensor = out_tensor[:, ROW_SIZE:]
+                    # 註：因為你不使用 KV Cache，這裡不用重置 pk_values
+
+                # 3) 執行預測 (視野始終 <= 700)
+                next_tokens, _ = self.step(
+                    out_tensor,
+                    encoder_hidden_states=encoder_hidden_states,
+                    encoder_attention_mask=encoder_attention_mask,
+                    # ... 傳入專家參數 (略) ...
+                )
+
+                # 4) 同步更新「視窗」與「累積器」
+                # out_tensor 給模型下一步看 (會被裁剪)
+                out_tensor = torch.cat([out_tensor, next_tokens.unsqueeze(-1)], dim=-1)
+                # final_tokens 記錄從頭到尾所有字 (不會被裁剪)
+                final_tokens = torch.cat([final_tokens, next_tokens.unsqueeze(-1)], dim=-1)
+
+            if self.use_tqdm: bar.close()
+
+        # 5) 格式化輸出：確保使用累積了全部長度的 final_tokens
+        sample_out = SampleOutput.from_level_predictions(
+            final_tokens,                # 完整地圖 (例如 1400+ 字)
+            final_tokens[:, -num_steps:],  # 僅包含新生成的 1400 字
+            self.mario_lm.tokenizer,
+            self.mario_lm.prompter,
+        )
+        self.mario_lm.train()
+        return (sample_out, final_tokens) if return_tensor else sample_out
+    
+    def sample_OK(
         self,
         seed: Union[Optional[torch.Tensor], Optional[SampleOutput]] = None,
         prompts: Optional[List[str]] = None,
@@ -262,7 +325,44 @@ class GPTSampler:
 
         pk_values = None
 
+        # 準備一個存放「最終結果」的清單，先放初始種子
+        final_tokens = out_tensor.clone()
+
         with torch.no_grad():
+            bar = np.arange(num_steps) if not self.use_tqdm else tqdm(np.arange(num_steps))
+            for i in bar:
+                # --- 滾動窗口邏輯 (保持模型視野在 700 內) ---
+                if out_tensor.shape[-1] >= WINDOW_SIZE:
+                    out_tensor = out_tensor[:, ROW_SIZE:]
+                    # 這裡不使用 KV Cache (pk_values=None)，確保座標對齊穩定
+
+                # 呼叫 step (此時 out_tensor 永遠 <= 700)
+                next_tokens, _ = self.step(
+                    out_tensor,
+                    encoder_hidden_states=encoder_hidden_states,
+                    encoder_attention_mask=encoder_attention_mask,
+                    logits_processor=step_logits_processor,
+                    logits_warper=step_logits_warper,
+                )
+
+                # 更新視窗 (給模型下一步看的)
+                out_tensor = torch.cat([out_tensor, next_tokens.unsqueeze(-1)], dim=-1)
+                
+                # 更新最終累積器 (最後要存檔的)
+                final_tokens = torch.cat([final_tokens, next_tokens.unsqueeze(-1)], dim=-1)
+
+            if self.use_tqdm: bar.close()
+
+        # 6) 格式化輸出：使用 final_tokens 而非 out_tensor
+        sample_out = SampleOutput.from_level_predictions(
+            final_tokens,           # 全部的 1400+ tokens
+            final_tokens[:, -num_steps:], # 新生成的 1400 tokens
+            self.mario_lm.tokenizer,
+            self.mario_lm.prompter,
+        )
+        return sample_out
+    """
+    with torch.no_grad():
             # 2) 建立編碼器狀態 (如果需要)
             if encoder_hidden_states is None:
                 # (保持你原本的 encode_from_prompt_strings 邏輯)
@@ -302,7 +402,8 @@ class GPTSampler:
         )
         self.mario_lm.train()
         return (sample_out, out_tensor) if return_tensor else sample_out
-        
+    """
+
     def __call__(self, *args, **kwargs):
         return self.sample(*args, **kwargs)
 
