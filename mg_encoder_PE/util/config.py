@@ -11,8 +11,7 @@ config = {
     # 4: 2D fixed sinusoidal encoding
     # 5: HybridPE + CountingHead
     # ==========================================
-    "PE_method": 0, #2, 
-
+    "PE_method": 2, #0 
     # 針對 PE Mode 2 (EnhancedHybridPE) 的特定設定
     "pe_params": {
         "level_height": 14,      # 瑪利歐關卡標準高度

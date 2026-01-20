@@ -11,7 +11,7 @@ from transformers import AutoTokenizer, PreTrainedTokenizer, PreTrainedTokenizer
 from mg_encoder_PE.level import FULL_LEVEL_STR_WITH_PATHS
 
 DEFAULT_MODEL = "distilgpt2"
-LEFTCOL_PIPE_CUT = False  # set to True to enable pipe cut fix
+LEFTCOL_PIPE_CUT = True #False  # set to True to enable pipe cut fix
 
 def split_given_size(a, size):
     return np.split(a, np.arange(size, len(a), size))
